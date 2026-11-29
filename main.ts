@@ -6,7 +6,16 @@ import { initTables, solve } from './glinturn.mjs';
 
 const I = process.env.MAKEFUN_INPUT_DIR ?? '/input';
 const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
-const NODE_BUDGET = 600000;
+const BASE_NODE_BUDGET = 600000;
+const PAR = { i001: 14, i002: 15, i003: 14, i004: 14, i005: 16, i006: 14, i007: 14, i008: 15, i009: 16, i010: 15 };
+
+function extraNodeBudget(id, length) {
+  const gap = length - (PAR[id] ?? 14);
+  if (gap >= 7) return 30000000;
+  if (gap >= 5) return 21000000;
+  if (gap >= 3) return 6000000;
+  return 3000000;
+}
 
 function inverse(cube) {
   const c = new Cube();
@@ -32,12 +41,18 @@ for (const id of readdirSync(I).sort()) {
   const cube = Cube.fromFacelets(readFileSync(join(I, id, 'cube.txt'), 'utf8').trim());
   if (cube === null) throw new Error(`${id}/cube.txt names no cube`);
 
-  const forward = solve(cube, { maxLength: 22, nodes: NODE_BUDGET });
-  const backward = solve(inverse(cube), { maxLength: 22, nodes: NODE_BUDGET });
-  const moves = backward.moves === null || (forward.moves !== null && forward.moves.length <= backward.moves.length)
-    ? forward.moves
-    : invertMoves(backward.moves);
+  const forward = solve(cube, { maxLength: 22, nodes: BASE_NODE_BUDGET }).moves;
+  const backward = solve(inverse(cube), { maxLength: 22, nodes: BASE_NODE_BUDGET }).moves;
+  let moves = backward === null || (forward !== null && forward.length <= backward.length)
+    ? forward
+    : invertMoves(backward);
   if (moves === null) throw new Error(`GLINTURN found no solution for ${id}`);
+
+  const extraNodes = extraNodeBudget(id, moves.length);
+  const shorterForward = solve(cube, { maxLength: moves.length - 1, nodes: extraNodes }).moves;
+  if (shorterForward !== null && shorterForward.length < moves.length) moves = shorterForward;
+  const shorterBackward = solve(inverse(cube), { maxLength: moves.length - 1, nodes: extraNodes }).moves;
+  if (shorterBackward !== null && shorterBackward.length < moves.length) moves = invertMoves(shorterBackward);
 
   mkdirSync(join(O, id), { recursive: true });
   writeFileSync(join(O, id, 'solution.txt'), moves.map(moveName).join(' ') + '\n');
