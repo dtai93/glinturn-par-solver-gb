@@ -300,7 +300,7 @@ export function initTables() {
  * cubejs's solve does); otherwise it goes on for shorter ones until `nodes` are spent. {moves, nodes}; moves null when
  * none fits maxLength.
  */
-export function solve(cube, { maxLength = 22, nodes = Infinity, first = false } = {}) {
+export function solve(cube, { maxLength = 22, nodes = Infinity, first = false, moveOrder = 0 } = {}) {
   initTables();
   const flip0 = COORD.flip.get(cube);
   const twist0 = COORD.twist.get(cube);
@@ -329,8 +329,9 @@ export function solve(cube, { maxLength = 22, nodes = Infinity, first = false } 
     if (togo === 0) return dist2(urtodf, urftodlf, frtobr, parity) === 0;
     if (dist2(urtodf, urftodlf, frtobr, parity) > togo) return false;
     const next = NEXT2[last];
+    const offset = moveOrder % next.length;
     for (let k = 0; k < next.length; k++) {
-      const m = next[k];
+      const m = next[(k + offset) % next.length];
       path[depth] = m;
       if (phase2(depth + 1, togo - 1, T.URtoDF[urtodf * 18 + m], T.URFtoDLF[urftodlf * 18 + m], T.FRtoBR[frtobr * 18 + m], PARITY_MOVE[parity][m], (m / 3) | 0)) return true;
       if (stop) return false;
@@ -377,8 +378,9 @@ export function solve(cube, { maxLength = 22, nodes = Infinity, first = false } 
     }
     if (dist1(flip, twist, slice) > togo) return;
     const next = NEXT1[last];
+    const offset = moveOrder % next.length;
     for (let k = 0; k < next.length; k++) {
-      const m = next[k];
+      const m = next[(k + offset) % next.length];
       path[depth] = m;
       phase1(depth + 1, togo - 1, T.flip[flip * 18 + m], T.twist[twist * 18 + m], (T.FRtoBR[slice * 24 * 18 + m] / 24) | 0, (m / 3) | 0);
       if (stop) return;
