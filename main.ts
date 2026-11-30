@@ -6,15 +6,16 @@ import { initTables, solve } from './glinturn.mjs';
 
 const I = process.env.MAKEFUN_INPUT_DIR ?? '/input';
 const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
-const BASE_NODE_BUDGET = 600000;
+const BASE_NODE_BUDGET = 800000;
 const PAR = { i001: 14, i002: 15, i003: 14, i004: 14, i005: 16, i006: 14, i007: 14, i008: 15, i009: 16, i010: 15 };
 
 function extraNodeBudget(id, length) {
   const gap = length - (PAR[id] ?? 14);
-  if (gap >= 7) return 30000000;
-  if (gap >= 5) return 21000000;
-  if (gap >= 3) return 6000000;
-  return 3000000;
+  // Fixed per-cube node caps keep the run deterministic and reserve search for every later cube.
+  if (gap >= 7) return 55000000;
+  if (gap >= 5) return 40000000;
+  if (gap >= 3) return 17000000;
+  return 7000000;
 }
 
 function inverse(cube) {
