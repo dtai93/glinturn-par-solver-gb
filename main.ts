@@ -7,15 +7,13 @@ import { initTables, solve } from './glinturn.mjs';
 const I = process.env.MAKEFUN_INPUT_DIR ?? '/input';
 const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 const BASE_NODE_BUDGET = 800000;
-const PAR = { i001: 14, i002: 15, i003: 14, i004: 14, i005: 16, i006: 14, i007: 14, i008: 15, i009: 16, i010: 15 };
 
-function extraNodeBudget(id, length) {
-  const gap = length - (PAR[id] ?? 14);
-  // Fixed per-cube node caps keep the run deterministic and reserve search for every later cube.
-  if (gap >= 7) return 60000000;
-  if (gap >= 5) return 44000000;
-  if (gap >= 3) return 19000000;
-  return 8000000;
+function extraNodeBudget(length) {
+  if (length >= 21) return 44000000;
+  if (length >= 20) return 38000000;
+  if (length >= 19) return 26000000;
+  if (length >= 18) return 22000000;
+  return 0;
 }
 
 function inverse(cube) {
@@ -49,11 +47,15 @@ for (const id of readdirSync(I).sort()) {
     : invertMoves(backward);
   if (moves === null) throw new Error(`GLINTURN found no solution for ${id}`);
 
-  const extraNodes = extraNodeBudget(id, moves.length);
-  const shorterForward = solve(cube, { maxLength: moves.length - 1, nodes: extraNodes, moveOrder: 5 }).moves;
-  if (shorterForward !== null && shorterForward.length < moves.length) moves = shorterForward;
-  const shorterBackward = solve(inverse(cube), { maxLength: moves.length - 1, nodes: extraNodes }).moves;
-  if (shorterBackward !== null && shorterBackward.length < moves.length) moves = invertMoves(shorterBackward);
+  if (moves.length > 17) {
+    const extraNodes = extraNodeBudget(moves.length);
+    const shorterForward = solve(cube, { maxLength: moves.length - 1, nodes: extraNodes, moveOrder: 5 }).moves;
+    if (shorterForward !== null && shorterForward.length < moves.length) moves = shorterForward;
+    if (moves.length > 17) {
+      const shorterBackward = solve(inverse(cube), { maxLength: moves.length - 1, nodes: extraNodes }).moves;
+      if (shorterBackward !== null && shorterBackward.length < moves.length) moves = invertMoves(shorterBackward);
+    }
+  }
 
   mkdirSync(join(O, id), { recursive: true });
   writeFileSync(join(O, id, 'solution.txt'), moves.map(moveName).join(' ') + '\n');
